@@ -1,0 +1,30 @@
+# The search engine in this project: Meilisearch's official image (pinned by digest in .env), capped at 512 MB, run by
+# the image's own init (tini) as the project's own user; its settings read from ../.webship-meilisearch/env.sh (and, for
+# a restore, the dump to import), its data in ../data/; the server as the main process, so a stop reaches it. DDEV's
+# router serves its address. Written by the Meilisearch builder of the workspace (the plugin's
+# docker-compose.meilisearch.yaml); build again rather than editing by hand.
+services:
+  # The project's own web container steps aside from the project's address, which the router sends to the server.
+  web:
+    environment:
+      - HTTP_EXPOSE=8093:80,8025:8025
+      - HTTPS_EXPOSE=8457:80,8026:8025
+  meilisearch:
+    image: "${MEILISEARCH_IMAGE}"
+    container_name: ddev-${DDEV_SITENAME}-meilisearch
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    restart: "no"
+    mem_limit: 512m
+    user: "${DDEV_UID}:${DDEV_GID}"
+    expose:
+      - "7700"
+    volumes:
+      - ${DDEV_APPROOT}:/var/www/html
+    working_dir: /var/www/html
+    command: ["/bin/sh", "-c", "set -a && . ./.webship-meilisearch/env.sh && { [ ! -f ./.webship-meilisearch/import.env ] || . ./.webship-meilisearch/import.env ; } && set +a && exec /bin/meilisearch"]
+    environment:
+      VIRTUAL_HOST: ${DDEV_HOSTNAME}
+      HTTP_EXPOSE: "80:7700"
+      HTTPS_EXPOSE: "443:7700"
