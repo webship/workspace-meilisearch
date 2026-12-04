@@ -1,0 +1,7 @@
+# Meilisearch — core/config/plugin.meilisearch.settings.yml
+#
+# The memory limits of the search engine's container, on every runtime (webship/workspace#1044): the plugin caps it at
+# 512m. Empty keeps that. "<service>=<size>" changes it, <size> <n>m or <n>g (at least 64m), and "<service>=none" takes
+# the limit away. The search engine's service is `meilisearch` on DDEV and `web` on Docker Compose, Podman and
+# Kubernetes: "meilisearch=1g web=1g" covers both. A start of the project applies it, and says what applies.
+memory: ""

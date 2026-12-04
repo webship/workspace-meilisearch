@@ -16,6 +16,7 @@
     "dist/src",
     "ai",
     "commands",
+    "config",
     "features",
     "scripts",
     "testing",
@@ -89,7 +90,10 @@
       "features/meilisearch.feature",
       "features/meilisearch-runtimes.feature"
     ],
-    "featuresSite": "cmd-meilisearch-project.sh ci-meilisearch --install --runtime docker"
+    "featuresSite": "cmd-meilisearch-project.sh ci-meilisearch --install --runtime docker",
+    "settingsFile": "plugin.meilisearch.settings.yml",
+    "settingsTemplate": "config/plugin.meilisearch.settings.yml",
+    "labels": "config/settings.labels.yml"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

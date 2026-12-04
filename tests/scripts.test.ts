@@ -139,6 +139,9 @@ test('a new project on DDEV: the line\'s image by digest, a master key of its ow
   assert.strictEqual(fs.readFileSync(path.join(dir, '.ddev', '.env'), 'utf8'), `MEILISEARCH_IMAGE=${IMAGE_1_55}\n`);
   assert.match(r.calls, /ddev start -y/);
   assert.match(r.calls, /request GET \/health/);
+  // The container's memory limit through the core (#1044), on DDEV its own service's, before the start.
+  assert.match(r.calls, /^rt_memory meilisearch 512m$/m);
+  assert.ok(r.calls.indexOf('rt_memory meilisearch 512m') < r.calls.indexOf('ddev start -y'), 'written before the start');
   // A second build keeps the key.
   bash(`${REQUESTS} meilisearch_build`, { WORKSPACE_SCRIPTS: scripts, WORKSPACE_ROOT: root, doc_name: 'dev', PROJECT_NAME: 'ms2' });
 });
@@ -159,6 +162,11 @@ test('an unproven line, a bad name or an unproven runtime stop the build before 
   }
   const r = bash('runtime_of() { echo lando ; } ; meilisearch_build', { WORKSPACE_SCRIPTS: scripts, WORKSPACE_ROOT: root, doc_name: 'dev', PROJECT_NAME: 'ms4' });
   assert.match(r.stdout, /not proven for it yet/);
+  // A core older than 1.0.60 (no rt_memory): refused before anything is made.
+  const older = bash('unset -f rt_memory ; meilisearch_build', { WORKSPACE_SCRIPTS: scripts, WORKSPACE_ROOT: root, doc_name: 'dev', PROJECT_NAME: 'ms4' });
+  assert.strictEqual(older.status, 1);
+  assert.match(older.stdout, /it needs Webship Workspace 1\.0\.60 or newer/);
+  assert.doesNotMatch(older.calls, /drop_database|ddev config/);
 });
 
 for (const rt of ['docker', 'podman']) {
@@ -168,6 +176,7 @@ for (const rt of ['docker', 'podman']) {
     const r = bash(`${stubs} meilisearch_build`, { WORKSPACE_SCRIPTS: scripts, WORKSPACE_ROOT: root, doc_name: 'dev', PROJECT_NAME: 'ms5' });
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(r.calls, /^rt_claim meilisearch$/m);
+    assert.match(r.calls, /^rt_memory web 512m$/m, 'the web service is the search engine on this runtime');
     assert.match(r.calls, new RegExp(`^rt_stack image ${IMAGE.replace(/[.]/g, '\\.')}$`, 'm'));
     assert.match(r.calls, /^rt_serve 7700 set -a && \. \.\/\.webship-meilisearch\/env\.sh && .*import\.env.* && set \+a && exec \/bin\/meilisearch$/m);
     assert.match(r.stdout, /http:\/\/127\.0\.0\.1:8600/);

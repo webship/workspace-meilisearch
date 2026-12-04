@@ -28,6 +28,7 @@
 #   testing_configure_meilisearch  the step pack in the testing stack      (cmd-tools-testing.sh <project>)
 #   meilisearch_is_project, meilisearch_export_db, meilisearch_import_db, meilisearch_db_extension
 #                                  the database hook                       (the row's Backup and Restore, core 1.0.42)
+#                                  the container's memory limit            (rt_memory, core 1.0.60)
 
 readonly MEILISEARCH_STEPS_PACKAGE='@webship-js/meilisearch-steps';
 readonly MEILISEARCH_STEPS_VERSION='^2.0.0';
@@ -42,8 +43,12 @@ readonly MEILISEARCH_PORT='7700';
 readonly MEILISEARCH_OWN='.webship-meilisearch';
 readonly MEILISEARCH_DATA='data';
 readonly MEILISEARCH_DB_EXTENSION='.dump';
-# The memory the server may give its indexing (its own limit, on every runtime; on DDEV the container is capped too).
+# The memory the server may give its indexing (its own limit, on every runtime).
 readonly MEILISEARCH_INDEXING_MEMORY='256 MiB';
+# The search engine's container is capped at this on every runtime, through the core's runtime layer (rt_memory,
+# webship/workspace#1044): its own service on DDEV (meilisearch), the project's web service elsewhere. A person changes
+# it with `memory:` in core/config/plugin.meilisearch.settings.yml.
+readonly MEILISEARCH_MEMORY='512m';
 readonly MEILISEARCH_RUNTIMES='ddev docker podman kubernetes';
 
 # The search engine has keys, not accounts: no default users.
@@ -122,6 +127,14 @@ function meilisearch_runtime_config() {
   rt_serve "${MEILISEARCH_PORT}" "$(meilisearch_serve_line)" ;
 }
 
+# The search engine's container capped on every runtime (rt_memory, webship/workspace#1044): its own service on DDEV,
+# the project's web service elsewhere, at MEILISEARCH_MEMORY; a person's `memory:` in the plugin's settings wins.
+function meilisearch_memory() {
+  local service=web ;
+  [ "${1:-ddev}" = ddev ] && service=meilisearch ;
+  rt_memory "${service}" "${MEILISEARCH_MEMORY}" ;
+}
+
 # A request to the search engine from this machine, with the master key read from its file inside Python (never on a
 # command line): prints the answer's status, then its body.   meilisearch_request <project folder> <METHOD> <path> [<json>]
 function meilisearch_request() {
@@ -172,8 +185,8 @@ function meilisearch_build() {
     *" ${runtime} "*) ;;
     *) echo "Meilisearch builds on DDEV, Docker Compose, Podman and Kubernetes for now (--runtime ddev, docker, podman or kubernetes), not on ${runtime}: that runtime is not proven for it yet. Nothing was changed." ; exit 1 ;;
   esac
-  if ! declare -F export_project_db > /dev/null ; then
-    echo "The search engine's dumps are backed up and restored through the core's database hook: it needs Webship Workspace 1.0.42 or newer (webship/workspace#937). Update the workspace. Nothing was changed." ;
+  if ! declare -F export_project_db > /dev/null || ! declare -F rt_memory > /dev/null ; then
+    echo "The search engine's dumps go through the core's database hook (webship/workspace#937) and its container is capped through the core's runtime layer (webship/workspace#1044): it needs Webship Workspace 1.0.60 or newer. Update the workspace. Nothing was changed." ;
     exit 1 ;
   fi
   if [ ${#PROJECT_NAME} -gt 40 ] || ! [[ "${PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] ; then
@@ -196,6 +209,7 @@ function meilisearch_build() {
   else
     meilisearch_runtime_config "${line}" || { echo "The search engine's stack could not be written through the runtime layer." ; exit 1 ; } ;
   fi
+  meilisearch_memory "${runtime}" || { echo "The search engine's memory limit could not be written through the runtime layer." ; exit 1 ; } ;
   base_url="$(meilisearch_url)" ;
 
   if [ "${INSTALL}" == 'yes' ] ; then

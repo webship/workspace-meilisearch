@@ -57,7 +57,8 @@ test('the functions carry the names the core\'s tools look for, and run the offi
   assert.match(src, /^readonly MEILISEARCH_IMAGE_1_55_1='docker\.io\/getmeili\/meilisearch@sha256:[0-9a-f]{64}';$/m, '1.55.1 pinned by digest');
   const compose = read('scripts/docker-compose.meilisearch.yaml');
   assert.match(compose, /^ {4}image: "\$\{MEILISEARCH_IMAGE\}"$/m, 'the line\'s image, by the digest in .env');
-  assert.match(compose, /^ {4}mem_limit: 512m$/m, 'capped at 512 MB');
+  assert.doesNotMatch(compose, /mem_limit|memswap_limit/, 'no hand-written cap: the core\'s rt_memory caps it on every runtime (webship/workspace#1044)');
+  assert.match(src, /^readonly MEILISEARCH_MEMORY='512m';$/m, 'the container capped at 512m');
   assert.doesNotMatch(compose, /init: true|entrypoint:/, 'the image\'s own init (tini) runs it');
   assert.match(compose, /^ {4}user: "\$\{DDEV_UID\}:\$\{DDEV_GID\}"$/m, 'as the project\'s own user');
   assert.match(compose, /exec \/bin\/meilisearch"\]$/m, 'the server as the main process, so that a stop reaches it');
@@ -97,4 +98,22 @@ test('the docs say container-based, name only what ships, and carry no personal 
     for (const m of mails) assert.match(m, /@example\.(com|org)$/, `${f}: ${m} is not an example address`);
   }
   for (const c of COMMANDS) assert.ok(read('README.md').includes(c), `the README lists ${c}`);
+});
+
+test('the memory limit comes from the core on every runtime, and a person changes it in the plugin\'s settings', () => {
+  const src = read('scripts/functions/fun-meilisearch.sh');
+  assert.match(src, /^function meilisearch_memory\(\) \{\n  local service=web ;\n  \[ "\$\{1:-ddev\}" = ddev \] && service=meilisearch ;\n  rt_memory "\$\{service\}" "\$\{MEILISEARCH_MEMORY\}" ;\n\}/m, 'its own service on DDEV, the web service elsewhere');
+  assert.match(src, /declare -F rt_memory > \/dev\/null/, 'the core with rt_memory is checked for before anything is made');
+  assert.match(src, /it needs Webship Workspace 1\.0\.60 or newer/);
+  assert.strictEqual(manifest.settingsFile, 'plugin.meilisearch.settings.yml');
+  for (const f of [manifest.settingsTemplate, manifest.labels]) {
+    assert.ok(fs.existsSync(path.join(PKG, f)), `${f} is in the package`);
+    assert.ok(JSON.parse(read('package.json')).files.includes(f.split('/')[0]), `${f} is published`);
+  }
+  assert.match(read(manifest.settingsTemplate), /^memory: ""$/m, 'empty: the plugin\'s 512m applies');
+  assert.match(read(manifest.labels), /^memory:\n  label: /m, 'the key has a label in the plugin\'s tab');
+  const readme = read('README.md');
+  assert.doesNotMatch(readme, /does not cap the container itself yet|as the plugin cannot yet/, 'no "#1044 pending" note left');
+  assert.match(readme, /capped at 512 MB on every runtime/);
+  assert.match(readme, /`"meilisearch=1g web=1g"`/, 'how to change it');
 });

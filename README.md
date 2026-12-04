@@ -15,17 +15,23 @@ building and testing search engines — each listed in the workspace folder of i
 - **Development mode** (`MEILI_ENV=development`, the default) serves the search engine's own dashboard at its address,
   for people and for the step pack's dashboard steps. **A public site runs in production mode** (`--production`),
   which turns the dashboard off.
-- **Memory:** on DDEV the container is capped at 512 MB. **Off DDEV (Docker Compose, Podman, Kubernetes) the plugin
-  does not cap the container itself yet**: the core's runtime layer has no way for a plugin to set it
-  ([webship/workspace#1044](https://github.com/webship/workspace/issues/1044)). There only the server's own indexing
-  memory is limited, to 256 MiB (`MEILI_MAX_INDEXING_MEMORY`, on every runtime). Measured: about 34 MiB at the start,
-  60 MiB with 50 documents indexed.
+- **Memory:** the search engine's container is capped at 512 MB on every runtime, DDEV, Docker Compose, Podman and
+  Kubernetes, through the core's runtime layer (`rt_memory`,
+  [webship/workspace#1044](https://github.com/webship/workspace/issues/1044)): `mem_limit` and `memswap_limit` on
+  Docker Compose, Podman and DDEV, a 512Mi limit (and a 128Mi request) on Kubernetes. The server's own indexing memory
+  is limited too, to 256 MiB (`MEILI_MAX_INDEXING_MEMORY`). Measured: about 34 MiB at the start, 60 MiB with 50
+  documents indexed.
+  - **To change it,** set `memory:` in the plugin's tab in Settings (`core/config/plugin.meilisearch.settings.yml`):
+    `"meilisearch=1g web=1g"` (the search engine is the `meilisearch` service on DDEV, the `web` service on the other
+    runtimes), or `"web=none"` to take the limit away. The next start of the project applies it, and says what applies
+    (`memory: web=1g`).
 - **Its dumps** are the plugin's to back up and restore: see [Its dumps](#its-dumps).
 - Telemetry is off (`MEILI_NO_ANALYTICS=true`).
 
 The workspace is container-based (DDEV by default): a project is a row like any other, so the row menus the core draws
-(start, stop, launch, backup, restore, clone, remove, tests) work on it. It needs Webship Workspace 1.0.42 or newer,
-the core with the database hook (webship/workspace#937), and says so on an older one before it makes anything.
+(start, stop, launch, backup, restore, clone, remove, tests) work on it. It needs Webship Workspace 1.0.60 or newer,
+the core with the database hook (webship/workspace#937) and the memory limits (webship/workspace#1044), and says so on
+an older one before it makes anything.
 
 ## Licence of the search engine, and its Enterprise Edition
 
@@ -155,12 +161,11 @@ Feature: Search
 | --- | --- | --- |
 | DDEV (the default) | `https://<name>.ddev.site` | Yes: the pack 8/8 (the dashboard too), the first feature 3/3, dumps (and a 1.55.1 dump imported; a 1.59.0 dump refused by 1.55.1) |
 | Docker Compose (`--runtime docker`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored; a stop in 0.5 s |
-| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored (the container capped by hand, 512 MB) |
-| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | Yes (kind): the pack 8/8, a dump backed up and restored (the pod limited by hand, 512 MiB); a stop in 0.1 s |
+| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored; the container capped at 512 MB by the core (memory.max read back, 768 MB with the setting) |
+| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | Yes (kind): the pack 8/8, a dump backed up and restored; the pod limited to 512Mi by the core (768Mi with the setting); a stop in 0.1 s |
 
-Each proof built 1.59.0 with `--install` (on core 1.0.57). Off DDEV the proofs capped the container by hand
-(`podman update --memory 512m`, `mem_limit` in the project's `compose.yaml`, a 512 MiB limit on the Kubernetes
-deployment), as the plugin cannot yet ([webship/workspace#1044](https://github.com/webship/workspace/issues/1044)).
+Each proof built 1.59.0 with `--install` (on core 1.0.57). The container's 512 MB limit now comes from the core on every
+runtime (core 1.0.60, webship/workspace#1044).
 
 Lando and Docksal are runtimes of the workspace too, not proven with this builder yet: it says so and stops, before
 anything is made.
