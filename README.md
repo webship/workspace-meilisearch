@@ -161,8 +161,8 @@ Feature: Search
 | --- | --- | --- |
 | DDEV (the default) | `https://<name>.ddev.site` | Yes: the pack 8/8 (the dashboard too), the first feature 3/3, dumps (and a 1.55.1 dump imported; a 1.59.0 dump refused by 1.55.1) |
 | Docker Compose (`--runtime docker`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored; a stop in 0.5 s |
-| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored (the container capped by hand, 512 MB) |
-| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | Yes (kind): the pack 8/8, a dump backed up and restored (the pod limited by hand, 512 MiB); a stop in 0.1 s |
+| Podman (`--runtime podman`) | `http://127.0.0.1:<port>` | Yes: the pack 8/8, a dump backed up and restored; the container capped at 512 MB by the core (memory.max read back, 768 MB with the setting) |
+| Kubernetes (`--runtime kubernetes`) | `http://<node address>:<NodePort>` | Yes (kind): the pack 8/8, a dump backed up and restored; the pod limited to 512Mi by the core (768Mi with the setting); a stop in 0.1 s |
 
 Each proof built 1.59.0 with `--install` (on core 1.0.57). The container's 512 MB limit now comes from the core on every
 runtime (core 1.0.60, webship/workspace#1044).
