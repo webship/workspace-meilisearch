@@ -1,7 +1,7 @@
-# The search engine in this project: Meilisearch's official image (pinned by digest in .env), capped at 512 MB, run by
-# the image's own init (tini) as the project's own user; its settings read from ../.webship-meilisearch/env.sh (and, for
+# The search engine in this project: Meilisearch's official image (pinned by digest in .env), run by the image's own
+# init (tini) as the project's own user; its settings read from ../.webship-meilisearch/env.sh (and, for
 # a restore, the dump to import), its data in ../data/; the server as the main process, so a stop reaches it. DDEV's
-# router serves its address. Written by the Meilisearch builder of the workspace (the plugin's
+# router serves its address. Its memory limit is the core's (rt_memory: .ddev/docker-compose.webship-memory.yaml). Written by the Meilisearch builder of the workspace (the plugin's
 # docker-compose.meilisearch.yaml); build again rather than editing by hand.
 services:
   # The project's own web container steps aside from the project's address, which the router sends to the server.
@@ -16,7 +16,6 @@ services:
       com.ddev.site-name: ${DDEV_SITENAME}
       com.ddev.approot: ${DDEV_APPROOT}
     restart: "no"
-    mem_limit: 512m
     user: "${DDEV_UID}:${DDEV_GID}"
     expose:
       - "7700"
