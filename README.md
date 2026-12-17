@@ -2,6 +2,10 @@
 
 # @webship.co/workspace-meilisearch
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-meilisearch) · [GitHub](https://github.com/webship/workspace-meilisearch) · [Issues](https://github.com/webship/workspace-meilisearch/issues) · [Releases](https://github.com/webship/workspace-meilisearch/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/meilisearch) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 Meilisearch for the [Webship Workspace](https://github.com/webship/workspace) dashboard: a builder that runs the
 Meilisearch search engine from its official image; the [search engine's step pack](https://github.com/webship/meilisearch-steps)
 wired into the testing setup of such a project; and its AI items — two agents, a skill, a command and two prompts for
@@ -43,7 +47,7 @@ network and sharding of several instances, S3 snapshots, dynamic search rules. T
 with a master key set, `GET /experimental-features` answers every feature off (`"network": false`,
 `"dynamicSearchRules": false`), and `GET /network` answers 400 `"feature_not_enabled"`.
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
@@ -52,6 +56,8 @@ bash core/scripts/plugins.sh --activate meilisearch --with-needs    # plugins.me
 bash core/scripts/plugins.sh --install meilisearch                  # the builder, functions, args, AI items
 bash core/scripts/plugins.sh --configure meilisearch                # nothing to configure: it has no settings file
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require meilisearch --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page.
 
@@ -86,6 +92,10 @@ read from its file inside Python, never on a command line.
 | `ai/` | The agents, the skill, the command and the prompts |
 | `src/index.ts` | `register(api)`: what the assistant is told about Meilisearch here |
 | `features/meilisearch.feature`, `features/meilisearch-runtimes.feature` | Scenarios for the dashboard's own browser suite |
+
+## Users and roles
+
+None: the sites this covers have no sign-in, so no account is needed.
 
 ## The commands
 
